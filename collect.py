@@ -95,7 +95,7 @@ def collect_items() -> list[dict]:
             viewport={"width": 420, "height": 900},
             locale="ko-KR",
         )
-        page.goto(LIST_URL, wait_until="networkidle", timeout=60_000)
+        page.goto(LIST_URL, wait_until="domcontentloaded", timeout=60_000)
         page.wait_for_selector("a[href*='trial-campaign']", timeout=30_000)
 
         # '더보기' 버튼이 '전체 접기'로 바뀔 때까지 눌러 전 항목을 펼친다.
