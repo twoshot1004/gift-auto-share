@@ -136,6 +136,10 @@
   </header>
 
   <main>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+  <button onclick="window.currentTab='all';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">전체 TOP 30</button>
+  <button onclick="window.currentTab='food';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">식품 TOP 30</button>
+</div>
     <div class="summary" id="summary">
       상품 목록을 불러오는 중입니다.
     </div>
@@ -190,7 +194,8 @@
         }
 
         pageData = await response.json();
-        const items = pageData.items || [];
+       window.currentTab = window.currentTab || 'all';
+const items = (window.currentTab === 'food' ? pageData.food_items : pageData.items) || [];
 
         summary.innerHTML =
           "업데이트: " + escapeHtml(show(pageData.updated_at)) +
@@ -288,7 +293,7 @@ function sharePage() {
     function shareProduct(index) {
       if (!checkKakao()) return;
 
-      const item = pageData.items[index];
+      const item = (window.currentTab === 'food' ? pageData.food_items : pageData.items)[index];
 
       Kakao.Share.sendDefault({
         objectType: "text",
