@@ -24,6 +24,35 @@ APPLICANT_RE = re.compile(r"([\d,]+)\s*명\s*신청")
 DEADLINE_RE = re.compile(r"(오늘\s*마감|내일\s*마감|\d+\s*일\s*남음)")
 CAMPAIGN_ID_RE = re.compile(r"/giftbox/trial-campaign/([0-9a-fA-F]+)")
 
+# 식품 분류용 키워드 (상품명·브랜드에 포함되면 식품으로 본다)
+FOOD_KEYWORDS = [
+    "식품", "음식", "간식", "과자", "쿠키", "케이크", "빵", "떡", "젤리",
+    "초콜릿", "사탕", "캔디", "아이스크림", "요거트", "치즈", "우유", "두유",
+    "커피", "주스", "음료", "탄산", "콜라", "사이다", "맥주", "와인",
+    "소주", "막걸리", "라면", "국수", "밥", "죽", "찌개", "탕",
+    "김치", "반찬", "고기", "소고기", "돼지고기", "닭", "치킨", "햄", "소시지",
+    "베이컨", "계란", "달걀", "해산물", "생선", "새우", "오징어", "멸치",
+    "과일", "사과", "배", "포도", "딸기", "귤", "채소", "야채", "버섯",
+    "견과", "아몬드", "호두", "땅콩", "꿀", "잼", "소스", "양념", "된장",
+    "고추장", "간장", "식용유", "참기름", "들기름", "밀키트", "도시락",
+    "샐러드", "샌드위치", "피자", "햄버거", "만두", "튀김", "부침",
+    "건강식품", "영양제", "비타민", "유산균", "프로바이오틱스", "홍삼", "인삼",
+    "단백질", "프로틴", "콜라겐", "오메가", "루테인", "마그네슘", "칼슘",
+    "다이어트", "제로슈거", "무가당", "저당", "곤약", "닭가슴살",
+]
+# 식품이 아닌데 키워드가 걸리는 경우 제외
+FOOD_EXCLUDE_KEYWORDS = [
+    "향수", "디퓨저", "캔들", "화장품", "크림", "로션", "샴푸", "비누",
+    "세제", "방향제", "인형", "장난감", "케이스", "파우치", "가방",
+]
+
+
+def is_food(item: dict) -> bool:
+    text = item["brand"] + " " + item["product_name"]
+    if any(word in text for word in FOOD_EXCLUDE_KEYWORDS):
+        return False
+    return any(word in text for word in FOOD_KEYWORDS)
+
 
 def parse_item(href: str, text: str) -> dict | None:
     """항목 하나의 링크와 표시 텍스트에서 필요한 값을 뽑는다."""
@@ -96,7 +125,13 @@ def collect_items() -> list[dict]:
             locale="ko-KR",
         )
         page.goto(LIST_URL, wait_until="domcontentloaded", timeout=60_000)
-        page.wait_for_selector("a[href*='trial-campaign']", timeout=30_000)
+        try:
+            page.wait_for_selector("a[href*='trial-campaign']", timeout=30_000)
+        except Exception:
+            print(f"페이지 제목: {page.title()}")
+            print(f"현재 주소: {page.url}")
+            print(page.inner_text("body")[:500])
+            raise
 
         # '더보기' 버튼이 '전체 접기'로 바뀔 때까지 눌러 전 항목을 펼친다.
         for _ in range(40):
@@ -128,12 +163,17 @@ def main() -> int:
         return 1
 
     items.sort(key=lambda item: item["_sort_ratio"])
-    top = items[:TOP_N]
-    for rank, item in enumerate(top, start=1):
-        item["rank"] = rank
-        del item["_sort_ratio"]
-        # rank를 맨 앞에 두기 위해 순서 재정렬
-        top[rank - 1] = {"rank": rank, **{k: v for k, v in item.items() if k != "rank"}}
+
+    def ranked(selected: list[dict]) -> list[dict]:
+        result = []
+        for rank, item in enumerate(selected, start=1):
+            entry = {k: v for k, v in item.items() if k != "_sort_ratio"}
+            result.append({"rank": rank, **entry})
+        return result
+
+    top = ranked(items[:TOP_N])
+    food_top = ranked([item for item in items if is_food(item)][:TOP_N])
+    print(f"식품 항목: {len(food_top)}개")
 
     kst = timezone(timedelta(hours=9))
     now = datetime.now(kst).strftime("%Y-%m-%d %H:%M:%S")
@@ -141,6 +181,7 @@ def main() -> int:
         "updated_at": now,
         "generated_at": now,
         "items": top,
+        "food_items": food_top,
     }
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(
