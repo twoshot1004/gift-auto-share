@@ -137,8 +137,8 @@
 
   <main>
     <div style="display:flex;gap:8px;margin-bottom:12px">
-  <button onclick="window.currentTab='all';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">전체 TOP 30</button>
-  <button onclick="window.currentTab='food';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">식품 TOP 30</button>
+<button id="tab-all" onclick="window.currentTab='all';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fee500;font-weight:bold">전체 TOP 30</button>
+<button id="tab-food" onclick="window.currentTab='food';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">식품 TOP 30</button>
 </div>
     <div class="summary" id="summary">
       상품 목록을 불러오는 중입니다.
@@ -195,6 +195,8 @@
 
         pageData = await response.json();
        window.currentTab = window.currentTab || 'all';
+        document.getElementById('tab-all').style.background = window.currentTab === 'all' ? '#fee500' : '#fff';
+document.getElementById('tab-food').style.background = window.currentTab === 'food' ? '#fee500' : '#fff';
 const items = (window.currentTab === 'food' ? pageData.food_items : pageData.items) || [];
 
         summary.innerHTML =
