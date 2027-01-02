@@ -25,13 +25,15 @@ jobs:
           playwright install --with-deps chromium
 
       - name: Collect trial campaign data
-        run: python collect.py
+       run: |
+          python collect.py
+          python collect_reviewnote.py
 
       - name: Commit updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/top30.json
+          git add data/top30.json data/reviewnote.json
           if git diff --cached --quiet; then
             echo "변경 없음"
           else
