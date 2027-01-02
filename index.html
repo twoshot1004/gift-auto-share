@@ -139,6 +139,7 @@
     <div style="display:flex;gap:8px;margin-bottom:12px">
 <button id="tab-all" onclick="window.currentTab='all';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fee500;font-weight:bold">전체 TOP 30</button>
 <button id="tab-food" onclick="window.currentTab='food';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">식품 TOP 30</button>
+      <button id="tab-review" onclick="window.currentTab='review';loadProducts()" style="flex:1;padding:12px;border-radius:10px;border:1px solid #ddd;background:#fff;font-weight:bold">리뷰노트 식품</button>
 </div>
     <div class="summary" id="summary">
       상품 목록을 불러오는 중입니다.
@@ -194,10 +195,12 @@
         }
 
         pageData = await response.json();
+        try { const r = await fetch('https://twoshot1004.github.io/gift-auto-share/data/reviewnote.json?v=' + Date.now()); if (r.ok) { const d = await r.json(); pageData.reviewnote_items = d.items || []; } } catch (e) {}
        window.currentTab = window.currentTab || 'all';
         document.getElementById('tab-all').style.background = window.currentTab === 'all' ? '#fee500' : '#fff';
 document.getElementById('tab-food').style.background = window.currentTab === 'food' ? '#fee500' : '#fff';
-const items = (window.currentTab === 'food' ? pageData.food_items : pageData.items) || [];
+        document.getElementById('tab-review').style.background = window.currentTab === 'review' ? '#fee500' : '#fff';
+const items = (window.currentTab === 'food' ? pageData.food_items : window.currentTab === 'review' ? pageData.reviewnote_items : pageData.items) || [];
 
         summary.innerHTML =
           "업데이트: " + escapeHtml(show(pageData.updated_at)) +
@@ -238,6 +241,9 @@ const items = (window.currentTab === 'food' ? pageData.food_items : pageData.ite
                         onclick="shareProduct(${index})">
                   카카오톡 공유
                 </button>
+                <button class="share-one" onclick="copyComment(${index})">
+  신청 한마디 복사
+</button>
               </div>
             </article>
           `;
@@ -291,11 +297,23 @@ function sharePage() {
   });
 }
 
-
+function copyComment(index) {
+  const item = (window.currentTab === 'food' ? pageData.food_items : window.currentTab === 'review' ? pageData.reviewnote_items : pageData.items)[index];
+  const name = item.product_name || item.brand || '이 상품';
+  const templates = [
+    name + '에 관심이 있어 신청합니다. 직접 사용해 보고 사진과 함께 솔직하고 자세한 리뷰를 남기겠습니다.',
+    '평소 ' + name + ' 같은 제품을 찾고 있어 신청합니다. 장단점을 꼼꼼히 확인해 정성껏 리뷰하겠습니다.',
+    name + '을(를) 체험해 보고 싶어 신청합니다. 사용 과정과 느낀 점을 사진과 함께 자세히 공유하겠습니다.'
+  ];
+  const text = templates[index % templates.length];
+  navigator.clipboard.writeText(text).then(function () {
+    alert('신청 한마디가 복사됐어요. 신청칸에 붙여넣어 주세요.');
+  });
+}
     function shareProduct(index) {
       if (!checkKakao()) return;
 
-      const item = (window.currentTab === 'food' ? pageData.food_items : pageData.items)[index];
+      const item = (window.currentTab === 'food' ? pageData.food_items : window.currentTab === 'review' ? pageData.reviewnote_items : pageData.items)[index];
 
       Kakao.Share.sendDefault({
         objectType: "text",
