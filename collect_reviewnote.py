@@ -93,7 +93,16 @@ def collect_items() -> list[dict]:
 
         raw_items = page.eval_on_selector_all(
             "a[href*='/campaigns/']",
-            "els => els.map(el => ({href: el.href, text: el.innerText || el.textContent || ''}))",
+            """els => els.map(el => {
+                let node = el;
+                let text = el.innerText || el.textContent || '';
+                for (let i = 0; i < 6 && node.parentElement; i++) {
+                    if (text.includes('신청') && text.includes('/')) break;
+                    node = node.parentElement;
+                    text = node.innerText || node.textContent || '';
+                }
+                return {href: el.href, text};
+            })""",
         )
         browser.close()
 
