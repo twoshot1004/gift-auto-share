@@ -25,7 +25,7 @@ jobs:
           playwright install --with-deps chromium
 
       - name: Collect trial campaign data
-       run: |
+        run: |
           python collect.py
           python collect_reviewnote.py
 
